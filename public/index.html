@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>unsay — say what you mean, without the part you'd regret</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Newsreader:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --ink:#1c1714; --paper:#f4ede2; --paper2:#ece2d2; --line:#d9cab2;
+  --accent:#c4452d; --accent2:#e07a3f; --soft:#7a6f60;
+}
+*{ box-sizing:border-box; }
+body{ margin:0; }
+.tr-root{
+  position:relative; min-height:100vh;
+  background:
+    radial-gradient(120% 90% at 12% -10%, #f9f3e9 0%, transparent 55%),
+    radial-gradient(120% 90% at 100% 0%, #f0e4d0 0%, transparent 50%),
+    var(--paper);
+  color:var(--ink);
+  font-family:'Newsreader','Noto Sans SC','Noto Sans Devanagari','Noto Sans JP', Georgia, serif;
+  padding:clamp(20px,4vw,56px) clamp(16px,4vw,40px) 48px;
+  overflow-x:hidden;
+}
+.tr-grain{
+  position:fixed; inset:0; pointer-events:none; opacity:.04; z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.tr-head{ position:relative; z-index:100; max-width:1080px; margin:0 auto clamp(28px,5vw,52px); }
+.tr-headrow{ display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.tr-mark{ display:inline-flex; align-items:center; gap:10px; font-family:'Fraunces',serif; font-weight:600; font-size:clamp(28px,5vw,40px); letter-spacing:-.02em; }
+.tr-dot{ width:13px; height:13px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 4px rgba(196,69,45,.18); animation:pulse 2.6s ease-in-out infinite; }
+@keyframes pulse{ 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(.8);opacity:.7} }
+.tr-tag{ margin:.5rem 0 0; font-size:clamp(17px,2.4vw,21px); font-style:italic; color:var(--soft); max-width:46ch; }
+.tr-lang{ position:relative; flex:none; z-index:200; }
+.tr-langbtn{ display:inline-flex; align-items:center; gap:7px; font-family:'JetBrains Mono',monospace; font-size:13px; background:#fffdf8; border:1px solid var(--line); color:var(--ink); padding:8px 13px; border-radius:10px; cursor:pointer; transition:all .18s; }
+.tr-langbtn:hover{ border-color:var(--accent2); }
+.tr-caret{ font-size:10px; color:var(--soft); transition:transform .2s; }
+.tr-caret.up{ transform:rotate(180deg); }
+.tr-langmenu{ position:absolute; right:0; top:calc(100% + 6px); z-index:300; list-style:none; margin:0; padding:5px; min-width:150px; background:#fffdf8; border:1px solid var(--line); border-radius:12px; box-shadow:0 18px 40px -22px rgba(60,40,20,.55); }
+.tr-langmenu li{ font-family:'Newsreader','Noto Sans SC','Noto Sans Devanagari','Noto Sans JP',serif; font-size:15px; padding:9px 12px; border-radius:8px; cursor:pointer; transition:all .14s; }
+.tr-langmenu li:hover{ background:var(--paper2); }
+.tr-langmenu li.on{ background:var(--accent); color:#fff; }
+.tr-stage{ position:relative; z-index:1; max-width:1080px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:clamp(16px,2.5vw,28px); align-items:start; }
+@media (max-width:820px){ .tr-stage{ grid-template-columns:1fr; } }
+.tr-card{ position:relative; z-index:1; background:linear-gradient(180deg,#fffaf2,#f6eee1); border:1px solid var(--line); border-radius:18px; padding:clamp(20px,3vw,30px); box-shadow:0 1px 0 #fff inset, 0 18px 40px -28px rgba(60,40,20,.5); }
+.tr-out{ position:sticky; top:24px; opacity:.55; transition:opacity .4s ease; }
+.tr-out.live{ opacity:1; }
+@media (max-width:820px){ .tr-out{ position:static; } }
+.tr-cardhead{ display:flex; align-items:baseline; gap:12px; margin-bottom:18px; }
+.tr-step{ font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--accent); border:1px solid var(--accent); border-radius:6px; padding:3px 7px; letter-spacing:.05em; flex:none; }
+.tr-cardhead h2{ margin:0; font-family:'Fraunces','Noto Sans SC','Noto Sans Devanagari','Noto Sans JP',serif; font-weight:500; font-size:clamp(17px,2.2vw,21px); line-height:1.3; letter-spacing:-.01em; }
+.tr-area{ width:100%; resize:vertical; min-height:120px; background:#fffdf8; border:1px solid var(--line); border-radius:12px; padding:14px 16px; font-family:'Newsreader','Noto Sans SC','Noto Sans Devanagari','Noto Sans JP',serif; font-size:17px; color:var(--ink); line-height:1.5; outline:none; transition:border-color .2s,box-shadow .2s; }
+.tr-area:focus{ border-color:var(--accent2); box-shadow:0 0 0 3px rgba(224,122,63,.15); }
+.tr-area::placeholder{ color:#b3a896; font-style:italic; }
+.tr-go{ width:100%; margin-top:14px; border:none; cursor:pointer; background:linear-gradient(180deg,var(--accent2),var(--accent)); color:#fff8f0; font-family:'Fraunces','Noto Sans SC','Noto Sans Devanagari','Noto Sans JP',serif; font-weight:600; font-size:18px; padding:15px; border-radius:12px; box-shadow:0 10px 24px -10px rgba(196,69,45,.6); transition:all .2s; }
+.tr-go:hover:not(:disabled){ transform:translateY(-2px); box-shadow:0 16px 30px -12px rgba(196,69,45,.7); }
+.tr-go:disabled{ opacity:.45; cursor:not-allowed; }
+.tr-loading{ display:inline-flex; align-items:center; gap:10px; }
+.tr-spin{ width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite; display:inline-block; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.tr-examples{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:16px 0 22px; font-size:14px; color:var(--soft); }
+.tr-ex{ font-family:'Newsreader','Noto Sans SC','Noto Sans Devanagari','Noto Sans JP',serif; font-size:13.5px; background:var(--paper2); border:1px solid var(--line); color:var(--ink); padding:5px 11px; border-radius:20px; cursor:pointer; transition:all .18s; }
+.tr-ex:hover{ background:var(--accent); color:#fff; border-color:var(--accent); transform:translateY(-1px); }
+.tr-control-group{ margin-bottom:18px; }
+.tr-nomb{ margin-bottom:0; }
+.tr-clabel{ display:block; font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.12em; color:var(--soft); margin-bottom:9px; }
+.tr-segs{ display:inline-flex; flex-wrap:wrap; background:var(--paper2); border:1px solid var(--line); border-radius:10px; padding:3px; gap:2px; }
+.tr-seg{ font-family:'Newsreader','Noto Sans SC','Noto Sans Devanagari','Noto Sans JP',serif; font-size:14.5px; border:none; background:transparent; color:var(--soft); padding:7px 14px; border-radius:8px; cursor:pointer; transition:all .18s; }
+.tr-seg.on{ background:#fffdf8; color:var(--ink); box-shadow:0 1px 4px rgba(60,40,20,.12); }
+.tr-tones{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+@media (max-width:480px){ .tr-tones{ grid-template-columns:1fr; } }
+.tr-tone{ text-align:left; background:#fffdf8; border:1px solid var(--line); border-radius:11px; padding:11px 13px; cursor:pointer; transition:all .18s; display:flex; flex-direction:column; gap:2px; }
+.tr-tone:hover{ border-color:var(--accent2); transform:translateY(-1px); }
+.tr-tone.on{ border-color:var(--accent); background:linear-gradient(180deg,#fff,#fbeee6); box-shadow:0 0 0 1px var(--accent) inset; }
+.tr-tname{ font-family:'Fraunces','Noto Sans SC','Noto Sans Devanagari','Noto Sans JP',serif; font-weight:500; font-size:15.5px; }
+.tr-tblurb{ font-size:13px; color:var(--soft); font-style:italic; }
+.tr-empty{ text-align:center; padding:30px 10px; color:#b3a896; }
+.tr-emptymark{ font-size:40px; opacity:.5; margin-bottom:6px; }
+.tr-empty p{ margin:0; font-style:italic; font-size:16px; }
+.tr-skeleton{ display:flex; flex-direction:column; gap:11px; padding:6px 0; }
+.tr-skeleton span{ height:14px; border-radius:7px; background:linear-gradient(90deg,#ece2d2,#f6efe3,#ece2d2); background-size:200% 100%; animation:sh 1.3s ease-in-out infinite; display:block; }
+@keyframes sh{ 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+.tr-error{ color:var(--accent); font-style:italic; padding:12px 0; }
+.tr-result{ white-space:pre-wrap; font-size:17.5px; line-height:1.7; color:var(--ink); background:#fffdf8; border:1px dashed var(--line); border-radius:12px; padding:18px 20px; }
+.tr-copy{ margin-top:14px; float:right; border:1px solid var(--accent); background:transparent; color:var(--accent); font-family:'JetBrains Mono',monospace; font-size:13px; padding:9px 18px; border-radius:9px; cursor:pointer; transition:all .18s; }
+.tr-copy:hover{ background:var(--accent); color:#fff; }
+.tr-foot{ position:relative; z-index:1; max-width:1080px; margin:36px auto 0; text-align:center; font-size:14px; color:var(--soft); font-style:italic; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ── Traduções da interface (6 idiomas) ──
+const UI = {
+  en:{name:"unsay",tag:"Say what you mean — without the part you'd regret.",step1:"Paste the message you don't want to send as-is",placeholder:"e.g. no i can't make the meeting again, stop booking things last minute…",tryone:"Try one:",examples:["Declining a meeting","Chasing a deadline","Angry complaint"],exampleText:["no i cant make the meeting tomorrow stop scheduling things last minute","where is the report you said it would be done yesterday","i'm not paying for this it doesn't work and your support is useless"],whereLabel:"Where's it going?",landLabel:"How should it land?",channels:["Email","Slack / chat","Text message"],rewrite:"Rewrite it →",rewriting:"rewriting…",step2:"Send this instead",empty:"Your polished version will appear here.",copy:"Copy",copied:"Copied ✓",error:"Something went wrong. Give it another try in a moment.",copyError:"Couldn't copy automatically — select the text and copy it.",foot:"No account. Nothing saved. Just paste, polish, copy.",tones:[["Polite & Warm","Friendly, considerate, easy to say yes to"],["Professional","Clean, neutral, workplace-ready"],["Apologetic","Owns it, smooths things over"],["Short & Sweet","Trims the fat, keeps the courtesy"]]},
+  pt:{name:"unsay",tag:"Diga o que pensa — sem a parte da qual se arrependeria.",step1:"Cole a mensagem que você não quer enviar do jeito que está",placeholder:"ex.: não, não posso ir à reunião de novo, parem de marcar tudo em cima da hora…",tryone:"Experimente:",examples:["Recusar uma reunião","Cobrar um prazo","Reclamação irritada"],exampleText:["não posso ir na reunião amanhã para de marcar as coisas de última hora","cadê o relatório que você disse que estaria pronto ontem","não vou pagar por isso não funciona e o suporte de vocês é inútil"],whereLabel:"Para onde vai?",landLabel:"Como deve soar?",channels:["E-mail","Slack / chat","Mensagem de texto"],rewrite:"Reescrever →",rewriting:"reescrevendo…",step2:"Envie isto no lugar",empty:"Sua versão aprimorada aparecerá aqui.",copy:"Copiar",copied:"Copiado ✓",error:"Algo deu errado. Tente novamente em um instante.",copyError:"Não foi possível copiar — selecione o texto e copie manualmente.",foot:"Sem conta. Nada salvo. Só colar, lapidar, copiar.",tones:[["Educado e Caloroso","Amigável, atencioso, fácil de aceitar"],["Profissional","Limpo, neutro, pronto para o trabalho"],["Pedindo Desculpas","Assume o erro e acalma os ânimos"],["Curto e Direto","Corta o excesso, mantém a cortesia"]]},
+  es:{name:"unsay",tag:"Di lo que piensas — sin la parte de la que te arrepentirías.",step1:"Pega el mensaje que no quieres enviar tal como está",placeholder:"ej.: no, no puedo ir a la reunión otra vez, dejen de agendar todo a última hora…",tryone:"Prueba uno:",examples:["Rechazar una reunión","Reclamar un plazo","Queja molesta"],exampleText:["no puedo ir a la reunión mañana dejen de agendar cosas a última hora","dónde está el informe que dijiste que estaría listo ayer","no voy a pagar por esto no funciona y su soporte es inútil"],whereLabel:"¿A dónde va?",landLabel:"¿Cómo debe sonar?",channels:["Correo","Slack / chat","Mensaje de texto"],rewrite:"Reescribir →",rewriting:"reescribiendo…",step2:"Envía esto en su lugar",empty:"Tu versión pulida aparecerá aquí.",copy:"Copiar",copied:"Copiado ✓",error:"Algo salió mal. Inténtalo de nuevo en un momento.",copyError:"No se pudo copiar — selecciona el texto y cópialo manualmente.",foot:"Sin cuenta. Nada guardado. Solo pega, pule, copia.",tones:[["Amable y Cálido","Amistoso, considerado, fácil de aceptar"],["Profesional","Claro, neutral, listo para el trabajo"],["Disculpándose","Asume el error y calma las cosas"],["Corto y Claro","Quita lo sobrante, mantiene la cortesía"]]},
+  zh:{name:"unsay",tag:"说出你的真实想法——又不留下让你后悔的部分。",step1:"粘贴你不想原样发送的消息",placeholder:"例如：我又没法参加会议了，别再临时安排了……",tryone:"试试看：",examples:["婉拒会议","催进度","愤怒投诉"],exampleText:["我明天没法参加会议了 别再临时安排事情","你说昨天能完成的报告在哪里","我不会为此付钱 它根本不能用 你们的客服也毫无用处"],whereLabel:"发送到哪里？",landLabel:"希望是什么语气？",channels:["电子邮件","Slack / 聊天","短信"],rewrite:"重写 →",rewriting:"重写中……",step2:"改发这条",empty:"润色后的版本会显示在这里。",copy:"复制",copied:"已复制 ✓",error:"出了点问题，请稍后再试。",copyError:"无法自动复制——请手动选择文本复制。",foot:"无需账户。不保存任何内容。只需粘贴、润色、复制。",tones:[["礼貌温暖","友好、体贴、让人乐于答应"],["专业","简洁、中立、适合职场"],["致歉","主动担责，缓和气氛"],["简短利落","去掉冗余，保留礼貌"]]},
+  hi:{name:"unsay",tag:"जो कहना है कहें — उस हिस्से के बिना जिसका बाद में पछतावा हो।",step1:"वह संदेश पेस्ट करें जिसे आप ऐसे ही नहीं भेजना चाहते",placeholder:"जैसे: नहीं, मैं फिर से मीटिंग में नहीं आ सकता, आख़िरी समय पर चीज़ें मत तय करो…",tryone:"एक आज़माएँ:",examples:["मीटिंग मना करना","समय-सीमा याद दिलाना","नाराज़ शिकायत"],exampleText:["मैं कल मीटिंग में नहीं आ सकता आख़िरी समय पर चीज़ें तय करना बंद करो","वह रिपोर्ट कहाँ है जो तुमने कहा था कल तैयार हो जाएगी","मैं इसके पैसे नहीं दूँगा यह काम नहीं करता और आपका सपोर्ट बेकार है"],whereLabel:"यह कहाँ जा रहा है?",landLabel:"इसका असर कैसा हो?",channels:["ईमेल","Slack / चैट","टेक्स्ट संदेश"],rewrite:"फिर से लिखें →",rewriting:"लिखा जा रहा है…",step2:"इसके बजाय यह भेजें",empty:"आपका बेहतर संस्करण यहाँ दिखाई देगा।",copy:"कॉपी करें",copied:"कॉपी हो गया ✓",error:"कुछ ग़लत हुआ। कृपया थोड़ी देर में फिर कोशिश करें।",copyError:"अपने आप कॉपी नहीं हो सका — टेक्स्ट चुनकर कॉपी करें।",foot:"कोई खाता नहीं। कुछ भी सेव नहीं। बस पेस्ट करें, सुधारें, कॉपी करें।",tones:[["विनम्र और गर्मजोशी भरा","मित्रवत, विचारशील, मानना आसान"],["पेशेवर","साफ़, तटस्थ, काम के लिए उपयुक्त"],["क्षमायाचना","ग़लती मानकर माहौल शांत करना"],["छोटा और मधुर","फ़ालतू हटाएँ, शिष्टाचार रखें"]]},
+  ja:{name:"unsay",tag:"言いたいことを——後悔する部分は抜きで。",step1:"そのままでは送りたくないメッセージを貼り付けてください",placeholder:"例：また会議に出られません、直前に予定を入れるのはやめてください…",tryone:"試してみる：",examples:["会議を断る","締め切りの催促","怒りのクレーム"],exampleText:["明日の会議は出られません 直前に予定を入れるのはやめてください","昨日できると言っていた報告書はどこですか","これにはお金を払いません 使えないしサポートも役に立ちません"],whereLabel:"どこに送りますか？",landLabel:"どんな印象にしますか？",channels:["メール","Slack / チャット","テキストメッセージ"],rewrite:"書き直す →",rewriting:"書き直し中…",step2:"代わりにこちらを送信",empty:"整えた文章がここに表示されます。",copy:"コピー",copied:"コピーしました ✓",error:"問題が発生しました。少し時間をおいて再度お試しください。",copyError:"自動でコピーできません——テキストを選択してコピーしてください。",foot:"アカウント不要。何も保存しません。貼り付けて、整えて、コピーするだけ。",tones:[["丁寧で温かい","親しみやすく、思いやりがあり、受け入れやすい"],["プロフェッショナル","簡潔・中立で、仕事にそのまま使える"],["謝罪","非を認め、場を収める"],["短く爽やか","無駄を削り、礼儀は残す"]]}
+};
+const LANG_NAMES={en:"English",pt:"Português",es:"Español",zh:"中文",hi:"हिन्दी",ja:"日本語"};
+const LANG_ORDER=["en","pt","es","zh","hi","ja"];
+const TONE_HINTS=[
+  "warm, courteous, and considerate without being stiff",
+  "clear, professional, and businesslike while staying personable",
+  "sincerely apologetic and accountable without grovelling",
+  "as concise as possible while remaining polite and complete"
+];
+
+function detectUILang(){
+  const langs = navigator.languages || [navigator.language || "en"];
+  for(const l of langs){ const c=l.toLowerCase().split("-")[0]; if(UI[c]) return c; }
+  return "en";
+}
+
+// ── Estado simples ──
+let state = { uiLang:"en", input:"", tone:0, channel:0, output:"", loading:false, error:"", copied:false, langOpen:false };
+function set(p){ Object.assign(state,p); render(); }
+
+// ── Limite de uso diário (protege sua conta de API) ──
+const DAILY_LIMIT = 25;
+function usesToday(){
+  const today = new Date().toISOString().slice(0,10);
+  const raw = localStorage.getItem("unsay_uses");
+  let data = {};
+  try{ data = raw ? JSON.parse(raw) : {}; }catch(e){}
+  return { count: data[today] || 0, today, data };
+}
+function bumpUse(){
+  const { today, data } = usesToday();
+  data[today] = (data[today]||0)+1;
+  localStorage.setItem("unsay_uses", JSON.stringify({ [today]: data[today] }));
+}
+
+async function rewrite(){
+  if(!state.input.trim() || state.loading) return;
+  const { count } = usesToday();
+  const t = UI[state.uiLang];
+  if(count >= DAILY_LIMIT){
+    set({ error: "Daily limit reached ("+DAILY_LIMIT+"). Come back tomorrow!" });
+    return;
+  }
+  set({ loading:true, error:"", output:"", copied:false });
+
+  const sys =
+    "You rewrite messages so they keep the sender's intent but land better with the reader. "+
+    "Your single most important job is to sound like a REAL HUMAN wrote it — a thoughtful, normal person, not an assistant.\n\n"+
+    "LANGUAGE: Detect the language of the original message and write your rewrite in THAT SAME LANGUAGE. "+
+    "Never translate. Respect the politeness norms, register, and conventions natural to that language and culture.\n\n"+
+    "SOUND HUMAN — strictly avoid the tells of AI-generated text:\n"+
+    "- NO filler openers like 'I hope this message finds you well', 'I wanted to reach out'.\n"+
+    "- NO corporate padding like 'I just wanted to', 'Please don't hesitate to', 'at your earliest convenience', 'kindly'.\n"+
+    "- NO over-hedging, no stacking of softeners, no empty pleasantries.\n"+
+    "- NO grandiose words where a plain one works. Write the way the sender would actually talk.\n"+
+    "- Keep their natural voice. Contractions are fine. A little warmth or dryness is good.\n"+
+    "- Only as long as it needs to be. Short is usually better.\n\n"+
+    "PRESERVE every concrete fact (dates, names, numbers, the actual ask). Do not invent details.\n\n"+
+    "Return ONLY the rewritten message — no preamble, no explanation, no quotation marks.";
+
+  const channelName = ["email","Slack/chat message","text message"][state.channel];
+  const user =
+    "Rewrite the following "+channelName+" to be "+TONE_HINTS[state.tone]+".\n\n"+
+    "Keep it appropriate for a "+channelName+", write it in the SAME LANGUAGE as the original, "+
+    "and above all make it sound like a real person — not like AI wrote it.\n\n"+
+    'Original message:\n"""'+state.input.trim()+'"""';
+
+  try{
+    const res = await fetch("/api/rewrite",{
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ system:sys, user:user })
+    });
+    const data = await res.json();
+    if(data.error) throw new Error(data.error);
+    bumpUse();
+    set({ output:data.result, loading:false });
+  }catch(e){
+    set({ error: t.error, loading:false });
+  }
+}
+
+async function copyOut(){
+  const t = UI[state.uiLang];
+  try{ await navigator.clipboard.writeText(state.output); set({copied:true}); setTimeout(()=>set({copied:false}),1800); }
+  catch(e){ set({ error:t.copyError }); }
+}
+
+function render(){
+  const t = UI[state.uiLang];
+  const { count } = usesToday();
+  const left = Math.max(0, DAILY_LIMIT - count);
+  const app = document.getElementById("app");
+  app.innerHTML = `
+  <div class="tr-root" lang="${state.uiLang}">
+    <div class="tr-grain"></div>
+    <header class="tr-head">
+      <div class="tr-headrow">
+        <div class="tr-mark"><span class="tr-dot"></span>${t.name}</div>
+        <div class="tr-lang">
+          <button class="tr-langbtn" id="langbtn">🌐 ${LANG_NAMES[state.uiLang]} <span class="tr-caret ${state.langOpen?'up':''}">▾</span></button>
+          ${state.langOpen ? `<ul class="tr-langmenu">${LANG_ORDER.map(c=>`<li data-lang="${c}" class="${state.uiLang===c?'on':''}">${LANG_NAMES[c]}</li>`).join("")}</ul>` : ""}
+        </div>
+      </div>
+      <p class="tr-tag">${t.tag}</p>
+    </header>
+    <main class="tr-stage">
+      <section class="tr-card tr-in">
+        <div class="tr-cardhead"><span class="tr-step">01</span><h2>${t.step1}</h2></div>
+        <textarea class="tr-area" id="input" rows="5" placeholder="${t.placeholder.replace(/"/g,'&quot;')}">${state.input.replace(/</g,"&lt;")}</textarea>
+        <button class="tr-go" id="go" ${(!state.input.trim()||state.loading)?"disabled":""}>
+          ${state.loading ? `<span class="tr-loading"><span class="tr-spin"></span> ${t.rewriting}</span>` : t.rewrite}
+        </button>
+        <div class="tr-examples"><span>${t.tryone}</span>${t.examples.map((label,i)=>`<button class="tr-ex" data-ex="${i}">${label}</button>`).join("")}</div>
+        <div class="tr-control-group">
+          <label class="tr-clabel">${t.whereLabel}</label>
+          <div class="tr-segs">${t.channels.map((c,i)=>`<button class="tr-seg ${state.channel===i?'on':''}" data-ch="${i}">${c}</button>`).join("")}</div>
+        </div>
+        <div class="tr-control-group tr-nomb">
+          <label class="tr-clabel">${t.landLabel}</label>
+          <div class="tr-tones">${t.tones.map((tn,i)=>`<button class="tr-tone ${state.tone===i?'on':''}" data-tone="${i}"><span class="tr-tname">${tn[0]}</span><span class="tr-tblurb">${tn[1]}</span></button>`).join("")}</div>
+        </div>
+      </section>
+      <section class="tr-card tr-out ${(state.output||state.loading||state.error)?'live':''}">
+        <div class="tr-cardhead"><span class="tr-step">02</span><h2>${t.step2}</h2></div>
+        ${(!state.output&&!state.loading&&!state.error)?`<div class="tr-empty"><div class="tr-emptymark">↩</div><p>${t.empty}</p></div>`:""}
+        ${state.loading?`<div class="tr-skeleton"><span></span><span></span><span></span><span style="width:60%"></span></div>`:""}
+        ${state.error?`<div class="tr-error">${state.error}</div>`:""}
+        ${(state.output&&!state.loading)?`<div class="tr-result">${state.output.replace(/</g,"&lt;")}</div><button class="tr-copy" id="copy">${state.copied?t.copied:t.copy}</button>`:""}
+      </section>
+    </main>
+    <footer class="tr-foot"><span>${t.foot} · ${left}/${DAILY_LIMIT} today</span></footer>
+  </div>`;
+
+  // ligar os eventos
+  const inp = document.getElementById("input");
+  if(inp) inp.oninput = (e)=>{ state.input = e.target.value; document.getElementById("go").disabled = (!state.input.trim()||state.loading); };
+  const go = document.getElementById("go"); if(go) go.onclick = rewrite;
+  const cp = document.getElementById("copy"); if(cp) cp.onclick = copyOut;
+  const lb = document.getElementById("langbtn"); if(lb) lb.onclick = ()=>set({langOpen:!state.langOpen});
+  document.querySelectorAll("[data-lang]").forEach(el=>el.onclick=()=>set({uiLang:el.dataset.lang,langOpen:false}));
+  document.querySelectorAll("[data-ex]").forEach(el=>el.onclick=()=>set({input:t.exampleText[el.dataset.ex]}));
+  document.querySelectorAll("[data-ch]").forEach(el=>el.onclick=()=>set({channel:+el.dataset.ch}));
+  document.querySelectorAll("[data-tone]").forEach(el=>el.onclick=()=>set({tone:+el.dataset.tone}));
+}
+
+state.uiLang = detectUILang();
+render();
+</script>
+</body>
+</html>

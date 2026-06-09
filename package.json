@@ -1,0 +1,10 @@
+{
+  "name": "unsay",
+  "version": "1.0.0",
+  "description": "Say what you mean, without the part you'd regret",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js"
+  },
+  "dependencies": {}
+}
